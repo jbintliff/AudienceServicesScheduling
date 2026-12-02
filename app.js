@@ -11418,13 +11418,12 @@ function renderAvailabilityRequestsPage(currentUser) {
               return '<div class="card" style="min-height:96px; opacity:0.25;"></div>';
             }
             const blackoutDate = isBlackoutDate(cell.date);
-            const requestIdsForDate = (cell.requests || []).map((request) => Number(request?.id)).filter((id) => Number.isFinite(id)).join(',');
             return `
               <div class="card" data-view-availability-date="${escapeHtml(cell.date)}" title="View requests for ${escapeHtml(cell.date)}" style="min-height:96px; padding:8px; cursor:pointer; ${blackoutDate ? 'border-color:#000; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.55);' : ''}">
                 <div style="font-weight:600; margin-bottom:6px;">${cell.day}</div>
                 ${blackoutDate ? '<div class="chip" style="margin-bottom:6px; background:#000; color:#fff; border:1px solid rgba(255,255,255,0.2);">Blackout date</div>' : ''}
                 <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;">
-                  ${(cell.requests || []).slice(0, 6).map((request) => {
+                  ${(cell.requests || []).map((request) => {
                     const typeMeta = getAvailabilityRequestTypeMeta(request);
                     const statusValue = normalizeAvailabilityRequestStatus(request?.status);
                     const displayStyle = statusValue === 'pending'
@@ -11438,7 +11437,6 @@ function renderAvailabilityRequestsPage(currentUser) {
                     </div>
                   `;
                   }).join('')}
-                  ${(cell.requests || []).length > 6 ? `<button type="button" class="secondary" data-view-availability-request-list="${requestIdsForDate}" data-view-availability-request-list-date="${escapeHtml(cell.date || '')}" style="grid-column:1 / -1; width:100%; padding:3px 6px; font-size:12px; text-align:left;">+${(cell.requests || []).length - 6} more</button>` : ''}
                 </div>
               </div>
             `;
@@ -12547,7 +12545,7 @@ function renderPublicAvailabilityViewPage() {
                 </div>
                 ${blackoutDate ? '<div class="chip" style="margin-bottom:6px; background:#000; color:#fff; border:1px solid rgba(255,255,255,0.2);">Blackout date</div>' : ''}
                 <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;">
-                  ${cellRequests.slice(0, 6).map((request) => {
+                  ${cellRequests.map((request) => {
                     const typeMeta = getAvailabilityRequestTypeMeta(request);
                     const statusValue = normalizeAvailabilityRequestStatus(request?.status);
                     const isOwnRequest = viewingAgentId > 0 && Number(request?.agentId) === viewingAgentId;
@@ -12573,7 +12571,6 @@ function renderPublicAvailabilityViewPage() {
                       </div>
                     `;
                   }).join('')}
-                  ${cellRequests.length > 6 ? `<button type="button" class="secondary" data-view-cell-requests="${cell.date}" style="grid-column:1 / -1; width:100%; padding:1px 6px; font-size:11px; text-align:left; background:transparent; border:none; color:#8599b8; cursor:pointer;">+${cellRequests.length - 6} more...</button>` : ''}
                 </div>
               </div>
             `;
