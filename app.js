@@ -10945,7 +10945,7 @@ function renderAgentAvailabilityPtoRequestsPage(currentUser) {
     .filter((request) => {
       if (!isAvailabilityRequestVisibleToUser(request, currentUser)) return false;
       const normalizedStatus = normalizeAvailabilityRequestStatus(request.status);
-      return normalizedStatus === 'approved' || normalizedStatus === 'rejected' || normalizedStatus === 'deleted' || normalizedStatus === 'agent-deleted';
+      return normalizedStatus === 'approved' || normalizedStatus === 'rejected' || normalizedStatus === 'agent-deleted';
     })
     .sort((left, right) => (right.requestedAt || '').localeCompare(left.requestedAt || ''));
   const pendingSwapRequests = state.swapRequests.filter((request) => isSwapRequestVisibleToAgent(request, currentAgentId) && request.status === 'pending');

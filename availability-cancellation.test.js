@@ -85,7 +85,8 @@ test('completed request list offers cancellation only for approved requests', ()
     isAgentUser: () => true,
     getAllAvailabilityRequests: () => [
       { id: 1, agentId: 7, status: 'approved', unavailabilityType: 'Availability' },
-      { id: 2, agentId: 7, status: 'rejected', unavailabilityType: 'PTO' }
+      { id: 2, agentId: 7, status: 'rejected', unavailabilityType: 'PTO' },
+      { id: 3, agentId: 7, status: 'deleted', unavailabilityType: 'PTO' }
     ],
     isAvailabilityRequestVisibleToUser: () => true,
     normalizeAvailabilityRequestStatus: (status) => status,
@@ -101,4 +102,6 @@ test('completed request list offers cancellation only for approved requests', ()
   context.renderAgentAvailabilityPtoRequestsPage({ agentId: 7 });
   assert.match(root.innerHTML, /data-cancel-own-availability-request="1"/);
   assert.doesNotMatch(root.innerHTML, /data-cancel-own-availability-request="2"/);
+  assert.match(root.innerHTML, /Completed requests \(2\)/);
+  assert.doesNotMatch(root.innerHTML, /Status: deleted/);
 });
