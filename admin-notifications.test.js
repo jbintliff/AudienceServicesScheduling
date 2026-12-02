@@ -85,10 +85,10 @@ test('notifications are admin-only and marking all read persists per account wit
   context.renderAdminNotificationsPage(admin);
   assert.match(root.innerHTML, /Activity \(2 unread\)/);
   assert.match(root.innerHTML, /&lt;test>/);
-  assert.match(root.innerHTML, /<h3 style="margin:0 0 8px;">PTO \(1\)<\/h3>/);
-  assert.match(root.innerHTML, /<h3 style="margin:0 0 8px;">Time Tracking \(1\)<\/h3>/);
-  assert.doesNotMatch(root.innerHTML, /<h3 style="margin:0 0 8px;">Availability/);
-  assert.ok(root.innerHTML.indexOf('>PTO (1)</h3>') < root.innerHTML.indexOf('>Time Tracking (1)</h3>'));
+  assert.match(root.innerHTML, /<details open style="margin-bottom:16px;">\s*<summary style="cursor:pointer; margin-bottom:8px;"><strong>PTO \(1\)<\/strong><\/summary>/);
+  assert.match(root.innerHTML, /<details open style="margin-bottom:16px;">\s*<summary style="cursor:pointer; margin-bottom:8px;"><strong>Time Tracking \(1\)<\/strong><\/summary>/);
+  assert.doesNotMatch(root.innerHTML, /<strong>Availability \(/);
+  assert.ok(root.innerHTML.indexOf('<strong>PTO (1)</strong>') < root.innerHTML.indexOf('<strong>Time Tracking (1)</strong>'));
   buttons.individual();
   assert.equal(renders, 1);
   context.renderAdminNotificationsPage(admin);

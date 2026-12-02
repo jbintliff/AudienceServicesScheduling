@@ -8416,8 +8416,8 @@ function renderAdminNotificationsPage(currentUser) {
         </div>
         <div class="request-list" style="margin-top:12px;">
           ${notificationGroups.map((group) => `
-            <section style="margin-bottom:16px;">
-              <h3 style="margin:0 0 8px;">${escapeHtml(group.category)} (${group.notifications.length})</h3>
+            <details open style="margin-bottom:16px;">
+              <summary style="cursor:pointer; margin-bottom:8px;"><strong>${escapeHtml(group.category)} (${group.notifications.length})</strong></summary>
               <div class="stack" style="gap:8px;">
                 ${group.notifications.map((notification) => {
                   const isRead = readIds.has(notification.id);
@@ -8437,7 +8437,7 @@ function renderAdminNotificationsPage(currentUser) {
                   </article>`;
                 }).join('')}
               </div>
-            </section>
+            </details>
           `).join('') || '<p class="muted">No notification activity yet.</p>'}
         </div>
       </div>
