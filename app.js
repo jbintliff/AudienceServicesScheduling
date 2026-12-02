@@ -4383,15 +4383,33 @@ function getAvailabilityRecurringSeriesKey(request) {
   return String(request?.recurrenceGroupId || `${request?.agentId || 'agent'}-${recurrenceDay}-${request?.unavailableStart || ''}-${request?.unavailableEnd || ''}-${recurrenceEndDate}`);
 }
 
+function getAvailabilityRecurringSubmissionKey(request) {
+  const submissionId = String(request?.recurrenceSubmissionId || '').trim();
+  if (submissionId) return `submission:${submissionId}`;
+
+  const requestedAt = String(request?.requestedAt || '').trim();
+  if (!requestedAt) return `series:${getAvailabilityRecurringSeriesKey(request)}`;
+  return [
+    'legacy',
+    request?.agentId || request?.requesterUserId || request?.requesterEmail || 'agent',
+    requestedAt,
+    request?.unavailableStart || '',
+    request?.unavailableEnd || '',
+    String(request?.recurrenceEndDate || request?.unavailableDate || '').slice(0, 10),
+    request?.note || ''
+  ].join('|');
+}
+
 function getAvailabilityRecurringSeriesRequestIds(seedRequest, requests = getAllAvailabilityRequests()) {
-  const seriesKey = getAvailabilityRecurringSeriesKey(seedRequest);
-  if (!seriesKey) {
+  const submissionKey = getAvailabilityRecurringSubmissionKey(seedRequest);
+  if (!getAvailabilityRecurringSeriesKey(seedRequest)) {
     const singleId = Number(seedRequest?.id);
     return Number.isFinite(singleId) ? [singleId] : [];
   }
   return (Array.isArray(requests) ? requests : [])
     .filter((request) => normalizeAvailabilityRequestStatus(request?.status) !== 'deleted')
-    .filter((request) => getAvailabilityRecurringSeriesKey(request) === seriesKey)
+    .filter((request) => Boolean(getAvailabilityRecurringSeriesKey(request)))
+    .filter((request) => getAvailabilityRecurringSubmissionKey(request) === submissionKey)
     .map((request) => Number(request?.id))
     .filter((id) => Number.isFinite(id));
 }
@@ -12686,6 +12704,7 @@ function submitPublicAvailabilityRequest(formElement) {
   let recurrenceDay = '';
   let recurrenceEndDate = '';
   let recurrenceGroupId = '';
+  let recurrenceSubmissionId = '';
   let recurrenceSeries = [];
   let recurrencePlan = { dates: [], truncated: false };
 
@@ -12722,6 +12741,7 @@ function submitPublicAvailabilityRequest(formElement) {
     unavailableEnd = repeatingEndTime;
     recurrenceType = 'weekly';
     recurrenceEndDate = repeatingEndDate;
+    recurrenceSubmissionId = `weekly-request-${currentId}-${Date.now()}-${createId()}`;
     recurrenceSeries = buildWeeklyRecurringPlans(repeatingStartDate, repeatingDays, repeatingEndDate)
       .map((series) => ({
         ...series,
@@ -12796,6 +12816,7 @@ function submitPublicAvailabilityRequest(formElement) {
     recurrenceDay: series.day || recurrenceDay,
     recurrenceEndDate: recurrenceType === 'weekly' ? String(recurrenceEndDate).slice(0, 10) : '',
     recurrenceGroupId: series.recurrenceGroupId || recurrenceGroupId,
+    recurrenceSubmissionId,
     recurrenceInstance: index + 1,
     recurrenceTotal: series.dates.length,
     requestedAt: requestTimestamp,
@@ -12904,6 +12925,7 @@ function submitAvailabilityRequest(formElement) {
   let recurrenceDay = '';
   let recurrenceEndDate = '';
   let recurrenceGroupId = '';
+  let recurrenceSubmissionId = '';
   let recurrenceSeries = [];
   let recurrencePlan = { dates: [], truncated: false };
   let summaryLabel = '';
@@ -12944,6 +12966,7 @@ function submitAvailabilityRequest(formElement) {
     unavailableEnd = repeatingEndTime;
     recurrenceType = 'weekly';
     recurrenceEndDate = repeatingEndDate;
+    recurrenceSubmissionId = `weekly-request-${currentId}-${Date.now()}-${createId()}`;
     recurrenceSeries = buildWeeklyRecurringPlans(repeatingStartDate, repeatingDays, repeatingEndDate)
       .map((series) => ({
         ...series,
@@ -13022,6 +13045,7 @@ function submitAvailabilityRequest(formElement) {
     recurrenceDay: series.day || recurrenceDay,
     recurrenceEndDate: recurrenceType === 'weekly' ? String(recurrenceEndDate).slice(0, 10) : '',
     recurrenceGroupId: series.recurrenceGroupId || recurrenceGroupId,
+    recurrenceSubmissionId,
     recurrenceInstance: index + 1,
     recurrenceTotal: series.dates.length,
     requestedAt: requestTimestamp,
@@ -14537,6 +14561,7 @@ function bindEvents() {
     let recurrenceEndDate = '';
     let recurrenceType = 'once';
     let recurrenceSeries = [];
+    let recurrenceSubmissionId = '';
     let recurrencePlan = { dates: [], truncated: false };
     if (requestKind === 'one-time-availability') {
       unavailableDate = String(formData.get('oneTimeDate') || '').trim();
@@ -14550,6 +14575,7 @@ function bindEvents() {
       unavailableStart = String(formData.get('repeatingStartTime') || '').trim();
       unavailableEnd = String(formData.get('repeatingEndTime') || '').trim();
       recurrenceType = 'weekly';
+      recurrenceSubmissionId = `admin-weekly-request-${agentId}-${Date.now()}-${createId()}`;
       recurrenceSeries = buildWeeklyRecurringPlans(recurrenceStartDate, repeatingDays, recurrenceEndDate)
         .map((series) => ({
           ...series,
@@ -14619,6 +14645,7 @@ function bindEvents() {
       recurrenceDay: series.day,
       recurrenceEndDate: recurrenceType === 'weekly' ? String(recurrenceEndDate).slice(0, 10) : '',
       recurrenceGroupId: series.recurrenceGroupId,
+      recurrenceSubmissionId,
       recurrenceInstance: index + 1,
       recurrenceTotal: series.dates.length,
       requestedAt: nowIso,
