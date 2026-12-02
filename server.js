@@ -211,6 +211,94 @@ function getStoredAuthUserCount(store) {
   }
 }
 
+function parseStoredJson(rawValue) {
+  if (typeof rawValue !== 'string') return null;
+  try {
+    return JSON.parse(rawValue);
+  } catch {
+    return null;
+  }
+}
+
+function getAvailabilityRequestKey(request) {
+  if (request?.id != null) return String(request.id);
+  return [
+    request?.agentId,
+    request?.requestedAt,
+    request?.unavailableDate,
+    request?.unavailableStart,
+    request?.unavailableEnd,
+    request?.unavailabilityType,
+    request?.note
+  ].map((value) => String(value || '')).join('|');
+}
+
+function getAvailabilityRequestUpdatedAt(request) {
+  return [
+    request?.updatedAt,
+    request?.deletedAt,
+    request?.rejectedAt,
+    request?.approvedAt,
+    request?.requestedAt
+  ].reduce((latestTimestamp, value) => {
+    const timestamp = Date.parse(String(value || ''));
+    return Number.isFinite(timestamp) ? Math.max(latestTimestamp, timestamp) : latestTimestamp;
+  }, 0);
+}
+
+function isDeletedAvailabilityRequest(request) {
+  const status = String(request?.status || '').trim().toLowerCase();
+  return status === 'deleted' || status === 'removed';
+}
+
+function mergeAvailabilityRequestsInStore(currentStore, incomingStore) {
+  const stateKey = 'agent-scheduler-state-v4';
+  const requestKeys = [
+    'agent-scheduler-availability-requests-v1',
+    'agent-scheduler-availability-inbox-v1'
+  ];
+  const currentState = parseStoredJson(currentStore?.[stateKey]);
+  const incomingState = parseStoredJson(incomingStore?.[stateKey]);
+  const requestSources = [
+    currentState?.availabilityRequests,
+    ...requestKeys.map((key) => parseStoredJson(currentStore?.[key])),
+    incomingState?.availabilityRequests,
+    ...requestKeys.map((key) => parseStoredJson(incomingStore?.[key]))
+  ].filter(Array.isArray);
+
+  if (requestSources.length === 0) return { ...currentStore, ...incomingStore };
+
+  const requestsById = new Map();
+  requestSources.flat().forEach((request) => {
+    if (!request || typeof request !== 'object') return;
+    const requestKey = getAvailabilityRequestKey(request);
+    if (!requestKey) return;
+    const previous = requestsById.get(requestKey);
+    if (!previous
+      || (isDeletedAvailabilityRequest(request) && !isDeletedAvailabilityRequest(previous))
+      || (isDeletedAvailabilityRequest(request) === isDeletedAvailabilityRequest(previous)
+        && getAvailabilityRequestUpdatedAt(request) >= getAvailabilityRequestUpdatedAt(previous))) {
+      requestsById.set(requestKey, request);
+    }
+  });
+
+  const availabilityRequests = Array.from(requestsById.values());
+  const nextStore = { ...currentStore, ...incomingStore };
+  for (const key of requestKeys) {
+    if (typeof currentStore?.[key] === 'string' || typeof incomingStore?.[key] === 'string') {
+      nextStore[key] = JSON.stringify(availabilityRequests);
+    }
+  }
+  if (currentState || incomingState) {
+    nextStore[stateKey] = JSON.stringify({
+      ...(currentState || {}),
+      ...(incomingState || {}),
+      availabilityRequests
+    });
+  }
+  return nextStore;
+}
+
 function getStoredAgentCountFromFile(filePath) {
   if (!fs.existsSync(filePath)) return 0;
   try {
@@ -267,10 +355,11 @@ function writeStore(incomingStore) {
   ensureDataFile();
   const currentStore = readStore();
   const store = preserveNewerAgents(currentStore, incomingStore);
+  const nextStore = mergeAvailabilityRequestsInStore(currentStore, store);
   const currentAgentCount = getStoredAgentCount(currentStore);
-  const nextAgentCount = getStoredAgentCount(store);
+  const nextAgentCount = getStoredAgentCount(nextStore);
   const currentAuthUserCount = getStoredAuthUserCount(currentStore);
-  const nextAuthUserCount = getStoredAuthUserCount(store);
+  const nextAuthUserCount = getStoredAuthUserCount(nextStore);
   if (nextAgentCount === 0 && getSeedAgentCount() > 0) {
     throw new Error('Refusing to overwrite seeded agent data with an empty agent list.');
   }
@@ -281,7 +370,7 @@ function writeStore(incomingStore) {
     throw new Error(`Refusing to overwrite ${currentAuthUserCount} accounts with an empty account list.`);
   }
   backupCurrentDataFile();
-  const next = { store };
+  const next = { store: nextStore };
   writeDataFileAtomically(JSON.stringify(next, null, 2));
 }
 
