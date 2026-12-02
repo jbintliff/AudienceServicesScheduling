@@ -11423,8 +11423,8 @@ function renderAvailabilityRequestsPage(currentUser) {
               <div class="card" data-view-availability-date="${escapeHtml(cell.date)}" title="View requests for ${escapeHtml(cell.date)}" style="min-height:96px; padding:8px; cursor:pointer; ${blackoutDate ? 'border-color:#000; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.55);' : ''}">
                 <div style="font-weight:600; margin-bottom:6px;">${cell.day}</div>
                 ${blackoutDate ? '<div class="chip" style="margin-bottom:6px; background:#000; color:#fff; border:1px solid rgba(255,255,255,0.2);">Blackout date</div>' : ''}
-                <div style="display:flex; flex-direction:column; gap:4px;">
-                  ${(cell.requests || []).slice(0, 3).map((request) => {
+                <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;">
+                  ${(cell.requests || []).slice(0, 6).map((request) => {
                     const typeMeta = getAvailabilityRequestTypeMeta(request);
                     const statusValue = normalizeAvailabilityRequestStatus(request?.status);
                     const displayStyle = statusValue === 'pending'
@@ -11433,12 +11433,12 @@ function renderAvailabilityRequestsPage(currentUser) {
                         ? 'background:#4A4A4D; color:#FFFFFF; border:1px solid rgba(255,255,255,0.2);'
                         : typeMeta.style;
                     return `
-                    <div data-view-availability-request="${request.id}" title="${escapeHtml((getAgent(request.agentId)?.name || 'Unknown'))} - ${escapeHtml(typeMeta.label)}" style="padding:3px 6px; border-radius:999px; font-size:12px; cursor:pointer; ${displayStyle}">
+                    <div data-view-availability-request="${request.id}" title="${escapeHtml((getAgent(request.agentId)?.name || 'Unknown'))} - ${escapeHtml(typeMeta.label)}" style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 6px; border-radius:999px; font-size:12px; cursor:pointer; ${displayStyle}">
                       ${escapeHtml(getAgent(request.agentId)?.name || 'Unknown')} &bull; ${escapeHtml(typeMeta.label)}
                     </div>
                   `;
                   }).join('')}
-                  ${(cell.requests || []).length > 3 ? `<button type="button" class="secondary" data-view-availability-request-list="${requestIdsForDate}" data-view-availability-request-list-date="${escapeHtml(cell.date || '')}" style="padding:3px 6px; font-size:12px; text-align:left;">+${(cell.requests || []).length - 3} more</button>` : ''}
+                  ${(cell.requests || []).length > 6 ? `<button type="button" class="secondary" data-view-availability-request-list="${requestIdsForDate}" data-view-availability-request-list-date="${escapeHtml(cell.date || '')}" style="grid-column:1 / -1; width:100%; padding:3px 6px; font-size:12px; text-align:left;">+${(cell.requests || []).length - 6} more</button>` : ''}
                 </div>
               </div>
             `;
@@ -12546,8 +12546,8 @@ function renderPublicAvailabilityViewPage() {
                   ${cellRequests.length > 0 ? `<button type="button" class="secondary" data-view-cell-requests="${cell.date}" style="padding:1px 6px; font-size:11px; margin:0; cursor:pointer;" title="View requests on ${cell.date}">View date</button>` : ''}
                 </div>
                 ${blackoutDate ? '<div class="chip" style="margin-bottom:6px; background:#000; color:#fff; border:1px solid rgba(255,255,255,0.2);">Blackout date</div>' : ''}
-                <div style="display:flex; flex-direction:column; gap:4px;">
-                  ${cellRequests.slice(0, 3).map((request) => {
+                <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;">
+                  ${cellRequests.slice(0, 6).map((request) => {
                     const typeMeta = getAvailabilityRequestTypeMeta(request);
                     const statusValue = normalizeAvailabilityRequestStatus(request?.status);
                     const isOwnRequest = viewingAgentId > 0 && Number(request?.agentId) === viewingAgentId;
@@ -12562,18 +12562,18 @@ function renderPublicAvailabilityViewPage() {
 
                     if (canEdit) {
                       return `
-                        <button type="button" data-edit-pending-request="${request.id}" title="Click to edit your pending request" style="padding:3px 6px; border-radius:999px; font-size:11px; ${displayStyle} cursor:pointer; text-align:left; border:1px solid rgba(0,0,0,0.3); font-weight:600; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <button type="button" data-edit-pending-request="${request.id}" title="Click to edit your pending request" style="min-width:0; padding:3px 6px; border-radius:999px; font-size:11px; ${displayStyle} cursor:pointer; text-align:left; border:1px solid rgba(0,0,0,0.3); font-weight:600; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                           âœï¸ ${escapeHtml(agentLabel)} â€¢ ${escapeHtml(typeMeta.label)}
                         </button>
                       `;
                     }
                     return `
-                      <div title="${escapeHtml(agentLabel)} - ${escapeHtml(typeMeta.label)}" style="padding:3px 6px; border-radius:999px; font-size:12px; ${displayStyle}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                      <div title="${escapeHtml(agentLabel)} - ${escapeHtml(typeMeta.label)}" style="min-width:0; padding:3px 6px; border-radius:999px; font-size:12px; ${displayStyle}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                         ${escapeHtml(agentLabel)} â€¢ ${escapeHtml(typeMeta.label)}
                       </div>
                     `;
                   }).join('')}
-                  ${cellRequests.length > 3 ? `<button type="button" class="secondary" data-view-cell-requests="${cell.date}" style="padding:1px 6px; font-size:11px; text-align:left; background:transparent; border:none; color:#8599b8; cursor:pointer;">+${cellRequests.length - 3} more...</button>` : ''}
+                  ${cellRequests.length > 6 ? `<button type="button" class="secondary" data-view-cell-requests="${cell.date}" style="grid-column:1 / -1; width:100%; padding:1px 6px; font-size:11px; text-align:left; background:transparent; border:none; color:#8599b8; cursor:pointer;">+${cellRequests.length - 6} more...</button>` : ''}
                 </div>
               </div>
             `;
