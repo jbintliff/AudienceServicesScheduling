@@ -8292,14 +8292,15 @@ function renderTimeTrackingEntriesPage(currentUser) {
 
 function getAdminNotifications(requests, entries, departmentScope) {
   const notifications = [];
-  const addNotification = (kind, id, timestamp, title, detail, link) => {
+  const addNotification = (kind, id, timestamp, title, detail, link, category) => {
     if (!Number.isFinite(Date.parse(String(timestamp || '')))) return;
     notifications.push({
       id: JSON.stringify([kind, String(id), timestamp]),
       timestamp,
       title,
       detail,
-      link
+      link,
+      category
     });
   };
 
@@ -8310,16 +8311,17 @@ function getAdminNotifications(requests, entries, departmentScope) {
     const type = request.unavailabilityType || 'Availability';
     const detail = `${name} - ${request.unavailableDate || 'date not set'} (${request.unavailableStart || '--:--'} - ${request.unavailableEnd || '--:--'})`;
     const link = 'index.html?view=availability-requests';
-    addNotification('request', request.id, request.requestedAt, `New ${type} request`, detail, link);
-    addNotification('canceled', request.id, request.agentDeletedAt, `${type} request canceled`, detail, link);
-    addNotification('deleted', request.id, request.deletedAt, `${type} request deleted`, detail, link);
+    const category = type === 'PTO' ? 'PTO' : 'Availability';
+    addNotification('request', request.id, request.requestedAt, `New ${type} request`, detail, link, category);
+    addNotification('canceled', request.id, request.agentDeletedAt, `${type} request canceled`, detail, link, category);
+    addNotification('deleted', request.id, request.deletedAt, `${type} request deleted`, detail, link, category);
   });
 
   entries.filter((entry) => entry.status === 'stopped').forEach((entry) => {
     if (!isAgentInDepartmentScope(entry.agentId, departmentScope)) return;
     const name = getAgent(entry.agentId)?.name || `Agent #${entry.agentId} (profile unavailable)`;
     addNotification('time-entry', entry.id, entry.stoppedAt, 'Time tracking entry saved',
-      `${name} - ${entry.project}`, 'index.html?view=time-tracking-entries');
+      `${name} - ${entry.project}`, 'index.html?view=time-tracking-entries', 'Time Tracking');
   });
   return notifications.sort((left, right) => (
     Date.parse(right.timestamp) - Date.parse(left.timestamp) || left.id.localeCompare(right.id)
@@ -8391,6 +8393,12 @@ function renderAdminNotificationsPage(currentUser) {
   const notifications = getAdminNotifications(getAllAvailabilityRequests(), entries, getUserDepartment(currentUser));
   const readIds = new Set(readState[userKey] || []);
   const unread = notifications.filter((notification) => !readIds.has(notification.id));
+  const notificationGroups = ['PTO', 'Availability', 'Time Tracking']
+    .map((category) => ({
+      category,
+      notifications: notifications.filter((notification) => notification.category === category)
+    }))
+    .filter((group) => group.notifications.length > 0);
   root.innerHTML = `
     <div class="app">
       <div class="row" style="justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
@@ -8407,23 +8415,30 @@ function renderAdminNotificationsPage(currentUser) {
           <button id="mark-all-notifications-read" class="secondary" type="button" ${unread.length ? '' : 'disabled'}>Mark all as read</button>
         </div>
         <div class="request-list" style="margin-top:12px;">
-          ${notifications.map((notification) => {
-            const isRead = readIds.has(notification.id);
-            return `<article class="card" style="overflow-wrap:anywhere;">
-              <div class="row" style="justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
-                <div>
-                  <strong>${escapeHtml(notification.title)}</strong>
-                  ${isRead ? '' : '<span class="chip">Unread</span>'}
-                  <div class="muted">${escapeHtml(notification.detail)}</div>
-                  <div class="muted">${escapeHtml(formatEasternDateTime(notification.timestamp))} Eastern</div>
-                </div>
-                <div class="row" style="gap:8px;">
-                  <a href="${notification.link}">View ${notification.link.includes('time-tracking') ? 'time entries' : 'requests'}</a>
-                  ${isRead ? '' : `<button type="button" class="secondary" data-mark-notification-read="${escapeHtml(notification.id)}">Mark as read</button>`}
-                </div>
+          ${notificationGroups.map((group) => `
+            <section style="margin-bottom:16px;">
+              <h3 style="margin:0 0 8px;">${escapeHtml(group.category)} (${group.notifications.length})</h3>
+              <div class="stack" style="gap:8px;">
+                ${group.notifications.map((notification) => {
+                  const isRead = readIds.has(notification.id);
+                  return `<article class="card" style="overflow-wrap:anywhere;">
+                    <div class="row" style="justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                      <div>
+                        <strong>${escapeHtml(notification.title)}</strong>
+                        ${isRead ? '' : '<span class="chip">Unread</span>'}
+                        <div class="muted">${escapeHtml(notification.detail)}</div>
+                        <div class="muted">${escapeHtml(formatEasternDateTime(notification.timestamp))} Eastern</div>
+                      </div>
+                      <div class="row" style="gap:8px;">
+                        <a href="${notification.link}">View ${notification.link.includes('time-tracking') ? 'time entries' : 'requests'}</a>
+                        ${isRead ? '' : `<button type="button" class="secondary" data-mark-notification-read="${escapeHtml(notification.id)}">Mark as read</button>`}
+                      </div>
+                    </div>
+                  </article>`;
+                }).join('')}
               </div>
-            </article>`;
-          }).join('') || '<p class="muted">No notification activity yet.</p>'}
+            </section>
+          `).join('') || '<p class="muted">No notification activity yet.</p>'}
         </div>
       </div>
     </div>`;
